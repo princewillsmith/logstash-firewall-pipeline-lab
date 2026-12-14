@@ -1,0 +1,10 @@
+api.http.host: "0.0.0.0"
+api.http.port: 9600
+pipeline.workers: 2
+pipeline.batch.size: 250
+# Disk-backed queue: if Elasticsearch stalls, events wait on disk instead of being lost
+queue.type: persisted
+queue.max_bytes: 512mb
+queue.drain: true
+# Events Elasticsearch rejects (mapping errors) go to the dead letter queue
+dead_letter_queue.enable: true

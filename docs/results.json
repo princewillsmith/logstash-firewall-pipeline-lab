@@ -1,0 +1,16 @@
+{
+  "scenario": "ddos",
+  "received": 27300,
+  "dropped_at_edge": 24000,
+  "indexed": 3300,
+  "threats_sent": 500,
+  "threats_indexed": 500,
+  "index_volume_reduction_pct": 87.9,
+  "seconds_end_to_end": 8.8,
+  "outage_test": {
+    "sent_during_outage": 2000,
+    "queue_held_events_while_es_down": true,
+    "indexed_after_recovery": 2000,
+    "lost": 0
+  }
+}

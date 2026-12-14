@@ -1,0 +1,44 @@
+name: logstash-pipeline
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Offline tests (generator, pipeline order, config)
+        run: python -m unittest -v tests.test_unit
+
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Logstash config test
+        run: |
+          docker run --rm -v "$PWD/logstash/pipeline:/usr/share/logstash/pipeline:ro" \
+            -v "$PWD/logstash/config/flood_subnets.txt:/usr/share/logstash/config/flood_subnets.txt:ro" \
+            docker.elastic.co/logstash/logstash:9.1.0 \
+            bin/logstash --config.test_and_exit -f /usr/share/logstash/pipeline/firewall.conf
+      - name: Start Elasticsearch + Logstash
+        run: docker compose up -d --wait
+      - name: Live tests (DDoS drop, ES outage, parse errors)
+        run: LAB_LIVE=1 python -m unittest -v tests.test_live
+      - name: Results
+        if: always()
+        run: cat docs/results.json || true
+      - name: Logstash logs on failure
+        if: failure()
+        run: docker compose logs logstash | tail -100

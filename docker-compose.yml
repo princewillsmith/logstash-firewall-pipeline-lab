@@ -1,0 +1,45 @@
+# Lab stack: Elasticsearch + Logstash (+ Kibana with --profile ui).
+# LAB ONLY: Elasticsearch security is off and ports bind to localhost.
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ES_VERSION:-9.1.0}
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck:
+      test: "curl -fs http://localhost:9200/_cluster/health || exit 1"
+      interval: 5s
+      retries: 60
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ES_VERSION:-9.1.0}
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    environment:
+      LS_JAVA_OPTS: "-Xms512m -Xmx512m"
+      ES_HOST: "http://elasticsearch:9200"
+    volumes:
+      - "./logstash/pipeline:/usr/share/logstash/pipeline:ro"
+      - "./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro"
+      - "./logstash/config/flood_subnets.txt:/usr/share/logstash/config/flood_subnets.txt:ro"
+      - "lsdata:/usr/share/logstash/data"
+    ports: ["127.0.0.1:5514:5514", "127.0.0.1:9600:9600"]
+    healthcheck:
+      test: "curl -fs http://localhost:9600/_node/pipelines/main || exit 1"
+      interval: 5s
+      retries: 60
+      start_period: 30s
+
+  kibana:
+    profiles: ["ui"]
+    image: docker.elastic.co/kibana/kibana:${ES_VERSION:-9.1.0}
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports: ["127.0.0.1:5601:5601"]
+
+volumes:
+  lsdata:
